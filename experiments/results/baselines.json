@@ -1,0 +1,25 @@
+{
+  "config": {
+    "num_hospitals": 3,
+    "alpha": 0.5,
+    "seed": 42
+  },
+  "datasets": {
+    "pima_diabetes": {
+      "siloed_auc": {
+        "hospital_1": 1.0,
+        "hospital_2": 0.7292490118577076,
+        "hospital_3": 0.814228255404726
+      },
+      "centralised_upper_bound_auc": 0.832
+    },
+    "cleveland_heart": {
+      "siloed_auc": {
+        "hospital_1": NaN,
+        "hospital_2": 0.9666666666666667,
+        "hospital_3": 0.9285714285714285
+      },
+      "centralised_upper_bound_auc": 0.9471428571428572
+    }
+  }
+}

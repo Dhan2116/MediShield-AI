@@ -1,0 +1,9 @@
+flwr==1.8.0
+torch==2.2.0
+opacus==1.4.0
+xgboost==2.0.3
+scikit-learn==1.4.0
+tenseal==0.3.16
+fhir.resources==7.1.0
+pandas==2.2.0
+python-dotenv==1.0.1

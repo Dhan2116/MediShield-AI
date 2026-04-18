@@ -1,0 +1,134 @@
+
+services:
+  fl-server:
+    build:
+      context: ../..
+      dockerfile: ./deploy/docker/Dockerfile.server
+    image: fl-healthcare-server:dev
+    container_name: fl-server
+    env_file:
+      - ../../.env
+    environment:
+      FL_SERVER_ADDRESS: 0.0.0.0:9090
+    command: python server/round_manager.py --min-clients 3
+    ports:
+      - "9090:9090"
+    volumes:
+      - ../../checkpoints:/app/checkpoints
+    networks:
+      - fl-network
+
+  api-server:
+    image: fl-healthcare-server:dev
+    container_name: api-server
+    env_file:
+      - ../../.env
+    depends_on:
+      - fl-server
+      - postgres
+      - mlflow
+    command: uvicorn server.api.main:app --host 0.0.0.0 --port 8080 --reload
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../..:/app
+      - ../../checkpoints:/app/checkpoints
+    networks:
+      - fl-network
+
+  hospital-client-1:
+    build:
+      context: ../..
+      dockerfile: ./deploy/docker/Dockerfile.client
+    container_name: hospital-client-1
+    env_file:
+      - ../../.env
+    environment:
+      HOSPITAL_ID: hospital_1
+      SERVER_ADDRESS: fl-server:9090
+    command: python client/trainer.py --hospital-id hospital_1 --data-path /app/data --server-address fl-server:9090
+    volumes:
+      - ../../experiments/datasets/hospital_1:/app/data
+    depends_on:
+      - fl-server
+    networks:
+      - fl-network
+
+  hospital-client-2:
+    build:
+      context: ../..
+      dockerfile: ./deploy/docker/Dockerfile.client
+    container_name: hospital-client-2
+    env_file:
+      - ../../.env
+    environment:
+      HOSPITAL_ID: hospital_2
+      SERVER_ADDRESS: fl-server:9090
+    command: python client/trainer.py --hospital-id hospital_2 --data-path /app/data --server-address fl-server:9090
+    volumes:
+      - ../../experiments/datasets/hospital_2:/app/data
+    depends_on:
+      - fl-server
+    networks:
+      - fl-network
+
+  hospital-client-3:
+    build:
+      context: ../..
+      dockerfile: ./deploy/docker/Dockerfile.client
+    container_name: hospital-client-3
+    env_file:
+      - ../../.env
+    environment:
+      HOSPITAL_ID: hospital_3
+      SERVER_ADDRESS: fl-server:9090
+    command: python client/trainer.py --hospital-id hospital_3 --data-path /app/data --server-address fl-server:9090
+    volumes:
+      - ../../experiments/datasets/hospital_3:/app/data
+    depends_on:
+      - fl-server
+    networks:
+      - fl-network
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_DB: fl_hospital
+      POSTGRES_USER: fluser
+      POSTGRES_PASSWORD: flpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - fl-network
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:latest
+    container_name: mlflow
+    command: mlflow server --host 0.0.0.0
+    ports:
+      - "5000:5000"
+    networks:
+      - fl-network
+
+  dashboard:
+    image: node:20-alpine
+    container_name: dashboard
+    working_dir: /app
+    command: sh -c "npm install && FAST_REFRESH=false HOST=0.0.0.0 PORT=3000 npm start"
+    volumes:
+      - ../../dashboard:/app
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api-server
+    networks:
+      - fl-network
+volumes:
+  postgres_data:
+
+networks:
+  fl-network:
+    driver: bridge
